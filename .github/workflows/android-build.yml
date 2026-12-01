@@ -1,0 +1,48 @@
+name: Tylox Android Build
+
+on:
+  push:
+    branches: [Piers]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool bison build-essential curl flex gawk gperf lib32stdc++6 lib32z1 lib32z1-dev libcurl4-openssl-dev unzip zip zlib1g-dev cmake ninja-build pkg-config default-jdk
+
+      - name: Android SDK
+        run: |
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"
+
+      - name: Build dependencies
+        run: |
+          cd tools/depends
+          ./bootstrap
+          ./configure --host=aarch64-linux-android --with-sdk-path="$ANDROID_HOME" --prefix="$HOME/xbmc-depends" --with-tarballs="$HOME/xbmc-tarballs" --enable-debug=no
+          make -j2
+
+      - name: Build Android
+        run: |
+          mkdir -p "$HOME/kodi-build"
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build"
+          cd "$HOME/kodi-build"
+          make -j2
+          make apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tylox-Android-Base
+          path: '**/*.apk'
+          if-no-files-found: error
