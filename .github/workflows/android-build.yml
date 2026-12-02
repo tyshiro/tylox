@@ -25,7 +25,24 @@ jobs:
       - name: Prepare build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool bison build-essential curl flex gawk gperf lib32stdc++6 lib32z1 lib32z1-dev libcurl4-openssl-dev unzip zip zlib1g-dev cmake ninja-build pkg-config default-jdk
+          sudo apt-get install -y autoconf automake libtool bison build-essential curl flex gawk gperf lib32stdc++6 lib32z1 lib32z1-dev libcurl4-openssl-dev unzip zip zlib1g-dev cmake ninja-build pkg-config default-jdk imagemagick
+
+      - name: Apply Tylox artwork
+        run: |
+          set -e
+          ICON="21A139BA-3069-4FE3-B474-F33D7D0DF6F7.png"
+          SPLASH="A60D469E-6E5B-4BB2-974D-25460E49BDC0.png"
+          BANNER="FCABBBCE-77BD-403B-9F54-A458F3361969.png"
+          RES="tools/android/packaging/media"
+
+          for entry in ldpi:36 mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            density="${entry%:*}"
+            size="${entry#*:}"
+            convert "$ICON" -resize "${size}x${size}" "PNG32:$RES/mipmap-$density/ic_launcher.png"
+          done
+
+          convert "$BANNER" -resize 320x180! "PNG32:$RES/mipmap-xhdpi/banner.png"
+          convert "$SPLASH" -resize 1920x1080! PNG32:media/applaunch_screen.png
 
       - name: Generate Android test signing key
         run: |
@@ -52,7 +69,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tylox-Android-Base
+          name: Tylox-Android-Branded
           path: |
             ~/kodi-build/**/*.apk
             **/*.apk
